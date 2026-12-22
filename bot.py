@@ -68,7 +68,7 @@ def trend_up(pair):
 
 def positions_usd(prices):
     pos = api("GET", "/v1/positions")
-    items = pos.get("positions", pos if isinstance(pos, list) else [])
+    items = pos.get("items", pos.get("positions", pos if isinstance(pos, list) else []))
     held = {}
     for p in items:
         sym = p.get("symbol")
