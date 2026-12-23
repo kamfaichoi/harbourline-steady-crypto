@@ -1,29 +1,44 @@
-"""Sandbox entrypoint for predicted-crypto-race-01 (program/v1, Python 3.13, stdlib only).
+"""Harbourline entry launcher.
 
-Copies PREDICTED.json from the repository root (/bot) to /output/PREDICTED.json.
-Live trading runs on your own infrastructure using starter/python/main.py or starter/node/bot.mjs;
-this sandbox runs with no network and env_secrets: false.
+The sandbox harness expects this module to place the agent manifest
+where the runner can pick it up.  All this program does is locate the
+manifest that ships beside the script and copy it into the shared
+output folder, creating that folder first when it is missing.
 """
 
-from __future__ import annotations
-
-import os
-from pathlib import Path
 import shutil
 import sys
+from pathlib import Path
+
+MANIFEST_NAME = "PREDICTED.json"
+OUTPUT_DIR = Path("/output")
+
+
+def locate_manifest() -> Path:
+    """Return the manifest path that sits in the same folder as here."""
+    candidate = Path(__file__).resolve().parent / MANIFEST_NAME
+    if not candidate.is_file():
+        raise FileNotFoundError(f"manifest missing: {candidate}")
+    return candidate
+
+
+def publish_manifest() -> Path:
+    """Copy the manifest into the output folder and return its path."""
+    source = locate_manifest()
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    target = OUTPUT_DIR / MANIFEST_NAME
+    shutil.copyfile(source, target)
+    return target
 
 
 def main() -> int:
-    bot_dir = Path(os.environ.get("MAKEFUN_BOT_DIR", "/bot"))
-    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    src = bot_dir / "PREDICTED.json"
-    dst = output_dir / "PREDICTED.json"
+    """Entry point: publish once, report the outcome, exit cleanly."""
     try:
-        shutil.copyfile(src, dst)
+        written = publish_manifest()
     except OSError as exc:
-        print(f"PREDICTED.json could not be copied from {bot_dir}: {exc}", file=sys.stderr)
+        print(f"could not publish manifest: {exc}", file=sys.stderr)
         return 1
+    print(f"manifest published to {written}")
     return 0
 
 
